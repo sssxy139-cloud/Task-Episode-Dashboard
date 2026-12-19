@@ -48,6 +48,14 @@
 - 支持 200 集、10 列等密集布局，卡片文字不会互相挤压。
 - 所有数据仅保存在本机，不经过网络。
 
+## 下载
+
+不想自己构建的话，可以直接下载已打包好的 macOS 应用：
+
+**[剧集进度板 v1.0.0（macOS Apple Silicon）](https://github.com/sssxy139-cloud/Task-Episode-Dashboard/releases/download/v1.0.0/episode-board-v1.0.0-macOS-arm64.zip)**
+
+下载后解压，打开 `剧集进度板.app` 即可。应用是 ad-hoc 本地签名，首次打开如被系统阻止，请右键选择「打开」，或在「系统设置 → 隐私与安全性」中允许。
+
 ## 快速开始
 
 ### 环境要求
@@ -83,7 +91,7 @@ dist/剧集进度板.app
 
 - `scripts/package.sh` 使用 `@electron/packager` 打包 macOS arm64 应用，并执行本地 ad-hoc 签名。
 - 这是本地签名，不是 Developer ID 签名，也没有经过 Apple 公证。换到其他 Mac 打开时，可能需要在「系统设置 → 隐私与安全性」中允许打开，或使用自己的开发者证书重新签名。
-- 打包后的 `.app` 约 253 MB，其中 `Electron Framework` 单文件约 197 MB，超过 GitHub 对单个仓库文件的 100 MB 限制，因此不放进 Git 仓库。需要可执行程序时，请在本机构建，或把打包产物放到 GitHub Releases。
+- 打包后的 `.app` 约 253 MB，其中 `Electron Framework` 单文件约 197 MB，超过 GitHub 对单个仓库文件的 100 MB 限制，因此不放进 Git 仓库。需要可执行程序时，请在本机构建，或从 [Releases](https://github.com/sssxy139-cloud/Task-Episode-Dashboard/releases/tag/v1.0.0) 下载。
 
 ### 调试数据目录
 
