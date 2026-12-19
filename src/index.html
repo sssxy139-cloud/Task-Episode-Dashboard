@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>剧集进度板</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <svg class="svg-defs" aria-hidden="true">
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="M4.5 12.6 9.4 17.5 19.5 7.2" />
+      </symbol>
+      <symbol id="icon-pin" viewBox="0 0 24 24">
+        <path d="M9.2 3.8h5.6l-.9 5.5 3.6 3.2v2.1H6.5v-2.1l3.6-3.2-.9-5.5Z" />
+        <path d="M12 14.6v5.6" />
+      </symbol>
+      <symbol id="icon-pen" viewBox="0 0 24 24">
+        <path d="m15.6 4.6 3.8 3.8L8.2 19.6l-4.4 1 1-4.4L15.6 4.6Z" />
+        <path d="m13.8 6.5 3.8 3.8" />
+      </symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24">
+        <path d="m7 9.5 5 5 5-5" />
+      </symbol>
+      <symbol id="icon-folder" viewBox="0 0 24 24">
+        <path d="M3.6 7.6a2 2 0 0 1 2-2h3.1l2 2h7.7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2Z" />
+      </symbol>
+      <symbol id="icon-batch" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+        <path d="m14.5 17 1.8 1.8 3.2-3.6" />
+      </symbol>
+      <symbol id="icon-panel" viewBox="0 0 24 24">
+        <rect x="3.5" y="4" width="7.5" height="7" rx="1.6" />
+        <rect x="13" y="4" width="7.5" height="7" rx="1.6" />
+        <rect x="3.5" y="13" width="7.5" height="7" rx="1.6" />
+        <rect x="13" y="13" width="7.5" height="7" rx="1.6" />
+      </symbol>
+    </svg>
+
+    <div class="app">
+      <header class="titlebar">
+        <div class="brand" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="identity">
+          <div class="title-row">
+            <button
+              class="project-btn"
+              id="projectBtn"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              title="切换项目 / 新建项目"
+            >
+              <svg aria-hidden="true"><use href="#icon-folder"></use></svg>
+              <svg class="project-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+            </button>
+            <input
+              id="titleInput"
+              class="board-title"
+              type="text"
+              maxlength="40"
+              placeholder="给这部剧起个名字"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="项目名称"
+            />
+          </div>
+          <div class="meta" aria-live="polite">
+            <span class="save-dot" id="saveDot"></span>
+            <span id="saveText">自动保存到本机</span>
+            <span class="meta-sep">·</span>
+            <span id="epCountMeta">共 24 集</span>
+            <span id="partialWrap" hidden>
+              <span class="meta-sep">·</span>
+              <span class="partial-meta" id="partialMeta">待修改 0</span>
+            </span>
+            <span class="meta-sep">·</span>
+            <span class="date-meta" id="dateMeta">未设置日期</span>
+          </div>
+        </div>
+
+        <div class="stats" aria-live="polite">
+          <div class="stat-text">
+            <strong id="doneNum">0</strong>
+            <span>/ <span id="totalNum">24</span> 集已完成</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-partial" id="progressPartial"></div>
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="percent" id="percentText">0%</div>
+        </div>
+
+        <button
+          class="panel-btn"
+          id="panelsBtn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="sidePanel"
+          title="打开面板：待修改、制作人工作量、项目总览"
+        >
+          <svg aria-hidden="true"><use href="#icon-panel"></use></svg>
+          <span class="panel-label">面板</span>
+          <span class="panel-badge" id="panelBadge" hidden>0</span>
+        </button>
+
+        <button class="pin-btn" id="pinBtn" type="button" aria-pressed="true" title="窗口置顶（⌘P）">
+          <svg class="pin-icon" aria-hidden="true"><use href="#icon-pin"></use></svg>
+          <span class="pin-label" id="pinLabel">置顶中</span>
+        </button>
+
+        <button class="more-btn" id="moreBtn" type="button" aria-label="更多操作" aria-haspopup="menu" aria-expanded="false" title="更多操作">
+          <span></span><span></span><span></span>
+        </button>
+      </header>
+
+      <section class="toolbar">
+        <div class="field">
+          <span class="field-label">总集数</span>
+          <div class="stepper">
+            <button id="minusBtn" type="button" aria-label="减少一集">−</button>
+            <input id="totalInput" type="number" min="1" max="200" step="1" value="24" aria-label="总集数" />
+            <button id="plusBtn" type="button" aria-label="增加一集">＋</button>
+          </div>
+        </div>
+
+        <span class="tool-divider" aria-hidden="true"></span>
+
+        <div class="field">
+          <span class="field-label">每行</span>
+          <div class="select-wrap">
+            <select id="columnSelect" aria-label="每行显示几集">
+              <option value="3">3 集</option>
+              <option value="4">4 集</option>
+              <option value="5">5 集</option>
+              <option value="6">6 集</option>
+              <option value="7">7 集</option>
+              <option value="8">8 集</option>
+              <option value="9">9 集</option>
+              <option value="10">10 集</option>
+            </select>
+            <svg class="chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+          </div>
+        </div>
+
+        <span class="tool-divider" aria-hidden="true"></span>
+
+        <div class="field date-field">
+          <span class="field-label">交付</span>
+          <input id="dateInput" type="date" aria-label="项目交付日期" />
+        </div>
+
+        <button class="tool-btn" id="batchBtn" type="button" aria-pressed="false" title="批量选择集数，统一设置制作人和状态">
+          <svg aria-hidden="true"><use href="#icon-batch"></use></svg>
+          <span>批量选择</span>
+        </button>
+
+        <div class="toolbar-hint">点击卡片切换完成 · 右上角可设「基本完成」</div>
+
+        <button class="reset-btn" id="resetBtn" type="button">清空进度</button>
+      </section>
+
+      <div class="filter-bar" id="filterBar" hidden>
+        <span class="filter-label">只看</span>
+        <span class="filter-dot" id="filterDot" aria-hidden="true"></span>
+        <strong id="filterName"></strong>
+        <span class="filter-count" id="filterCount"></span>
+        <button class="filter-clear" id="clearFilterBtn" type="button">显示全部</button>
+      </div>
+
+      <main class="board-wrap" id="boardWrap">
+        <div class="board" id="grid" role="list" aria-label="剧集进度"></div>
+      </main>
+    </div>
+
+    <div class="batch-bar" id="batchBar" role="region" aria-label="批量编辑" hidden>
+      <div class="batch-summary"><strong id="batchCount">0</strong><span>集已选</span></div>
+      <button class="batch-link" id="batchSelectAll" type="button">全选</button>
+      <span class="batch-sep" aria-hidden="true"></span>
+      <div class="batch-group">
+        <span class="batch-label">制作人 <em id="batchProducerCount">0/2</em></span>
+        <div class="chip-row" id="batchProducerChips"></div>
+      </div>
+      <div class="batch-group">
+        <span class="batch-label">状态</span>
+        <div class="chip-row" id="batchStatusChips"></div>
+      </div>
+      <button class="btn primary" id="batchApply" type="button" disabled>应用</button>
+      <button class="btn ghost batch-exit" id="batchExit" type="button">退出</button>
+    </div>
+
+    <div class="menu-backdrop" id="menuBackdrop" hidden></div>
+
+    <div class="project-menu popover" id="projectMenu" role="menu" aria-label="项目" hidden>
+      <div class="project-menu-head">
+        <span>项目</span>
+        <span class="project-count" id="projectCount">1 个</span>
+      </div>
+      <div class="project-list" id="projectList"></div>
+      <div class="menu-sep" role="separator"></div>
+      <button type="button" role="menuitem" data-action="new-project">＋ 新建项目</button>
+      <button type="button" role="menuitem" data-action="rename-project">重命名当前项目</button>
+      <button type="button" role="menuitem" data-action="delete-project" id="deleteProjectBtn">删除当前项目</button>
+    </div>
+
+    <aside class="side-panel" id="sidePanel" role="region" aria-label="进度面板" hidden>
+      <div class="side-panel-head">
+        <div class="side-tabs" role="tablist" aria-label="进度面板">
+          <button class="side-tab is-active" id="tabRevisions" type="button" role="tab" data-panel="revisions" aria-selected="true" aria-controls="panelRevisions">
+            待修改 <span class="side-count" id="revisionTabCount">0</span>
+          </button>
+          <button class="side-tab" id="tabWorkload" type="button" role="tab" data-panel="workload" aria-selected="false" aria-controls="panelWorkload">
+            制作人
+          </button>
+          <button class="side-tab" id="tabProjects" type="button" role="tab" data-panel="projects" aria-selected="false" aria-controls="panelProjects">
+            项目
+          </button>
+          <button class="side-tab" id="tabSchedule" type="button" role="tab" data-panel="schedule" aria-selected="false" aria-controls="panelSchedule">
+            排期
+          </button>
+        </div>
+        <button class="side-close" id="closeSidePanel" type="button" aria-label="关闭面板" title="关闭面板">×</button>
+      </div>
+      <div class="side-panel-body">
+        <section class="side-section" id="panelRevisions" role="tabpanel" aria-labelledby="tabRevisions">
+          <div class="side-summary">
+            <strong id="revisionSummary">0 集待修改</strong>
+            <span>点击一集，定位到对应卡片。</span>
+          </div>
+          <div class="revision-list" id="revisionList"></div>
+          <div class="side-empty" id="revisionEmpty" hidden>当前项目没有待修改的集数。</div>
+        </section>
+
+        <section class="side-section" id="panelWorkload" role="tabpanel" aria-labelledby="tabWorkload" hidden>
+          <div class="side-summary">
+            <strong>制作人工作量</strong>
+            <span>点击姓名筛选该制作人的集数；再点一次取消。</span>
+          </div>
+          <div class="workload-list" id="workloadList"></div>
+          <div class="side-empty" id="workloadEmpty" hidden>这个项目还没有制作人名单。</div>
+          <button class="side-action" id="clearProducerFilter" type="button" hidden>显示全部集数</button>
+          <button class="btn ghost side-action" id="manageProducersBtn" type="button">编辑制作人名单</button>
+        </section>
+
+        <section class="side-section" id="panelProjects" role="tabpanel" aria-labelledby="tabProjects" hidden>
+          <div class="side-summary">
+            <strong>全部项目</strong>
+            <span id="projectOverviewCount">1 个项目</span>
+          </div>
+          <div class="project-overview" id="projectOverviewList"></div>
+          <button class="btn ghost side-action" id="overviewNewProject" type="button">＋ 新建项目</button>
+        </section>
+
+        <section class="side-section" id="panelSchedule" role="tabpanel" aria-labelledby="tabSchedule" hidden>
+          <div class="side-summary">
+            <strong>项目排期</strong>
+            <span>横条从开工到交付，竖线是今天；点项目可切换。日历里的红点表示已逾期。</span>
+          </div>
+
+          <div class="schedule-dates">
+            <label class="schedule-date">
+              <span>开工</span>
+              <input id="startDateInput" type="date" aria-label="项目开工日期" />
+            </label>
+            <label class="schedule-date">
+              <span>交付</span>
+              <input id="scheduleDateInput" type="date" aria-label="项目交付日期" />
+            </label>
+          </div>
+
+          <div class="schedule-timeline" id="scheduleTimeline"></div>
+          <div class="side-empty" id="scheduleEmpty" hidden>给项目设置开工日和交付日后，时间轴会显示进度条。</div>
+
+          <div class="schedule-divider"></div>
+
+          <div class="calendar-head">
+            <strong id="calendarMonth"></strong>
+            <div class="calendar-nav">
+              <button id="calendarPrev" type="button" aria-label="上个月" title="上个月">‹</button>
+              <button id="calendarToday" type="button" class="calendar-today-btn">今天</button>
+              <button id="calendarNext" type="button" aria-label="下个月" title="下个月">›</button>
+            </div>
+          </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="schedule-calendar" id="scheduleCalendar" role="grid" aria-label="项目交付日历"></div>
+          <div class="calendar-list" id="calendarList"></div>
+        </section>
+      </div>
+    </aside>
+
+    <div class="more-menu" id="moreMenu" role="menu" hidden>
+      <button type="button" role="menuitem" data-action="complete-all">全部标记为完成</button>
+      <button type="button" role="menuitem" data-action="partial-all">全部标记为基本完成</button>
+      <button type="button" role="menuitem" data-action="clear-all">全部设为未开始</button>
+      <div class="menu-sep" role="separator"></div>
+      <button type="button" role="menuitem" data-action="clear-producers">清空制作人</button>
+      <button type="button" role="menuitem" data-action="reset-size">恢复默认窗口大小</button>
+    </div>
+
+    <div class="status-pop popover" id="statusPop" role="menu" aria-label="设置剧集状态" hidden>
+      <div class="pop-head">剧集状态</div>
+      <button type="button" class="status-option" role="menuitem" data-status="none">
+        <span class="status-dot none"></span>
+        <span class="status-name">未开始</span>
+        <span class="option-note">默认</span>
+      </button>
+      <button type="button" class="status-option" role="menuitem" data-status="done">
+        <span class="status-dot done"></span>
+        <span class="status-name">完成</span>
+        <span class="option-note">绿色</span>
+      </button>
+      <button type="button" class="status-option" role="menuitem" data-status="partial">
+        <span class="status-dot partial"></span>
+        <span class="status-name">基本完成</span>
+        <span class="option-note">待修改 · 橙色</span>
+      </button>
+    </div>
+
+    <div class="producer-pop popover" id="producerPop" role="dialog" aria-label="选择制作人" hidden>
+      <div class="pop-head">
+        <span>制作人</span>
+        <span class="pop-note" id="producerPopNote">最多 2 位</span>
+      </div>
+      <div class="producer-options" id="producerPopList"></div>
+      <div class="producer-pop-actions">
+        <button class="link-btn" id="producerClear" type="button">清空</button>
+        <button class="link-btn" id="producerManage" type="button">管理名单</button>
+        <button class="btn primary small" id="producerDone" type="button">完成</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span class="toast-text" id="toastText"></span>
+      <button class="toast-undo" id="toastUndo" type="button" hidden>撤销</button>
+    </div>
+
+    <div class="modal-backdrop" id="resetModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetDesc">
+        <h2 id="resetTitle">删除当前项目进度？</h2>
+        <p id="resetDesc">所有集数的完成状态和制作人姓名都会被删除。删除后仍可在几秒内撤销一次。</p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="cancelReset">取消</button>
+          <button type="button" class="btn danger" id="confirmReset">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="producerModal" hidden>
+      <div class="modal roster-modal" role="dialog" aria-modal="true" aria-labelledby="producerModalTitle">
+        <h2 id="producerModalTitle">制作人名单</h2>
+        <p class="modal-sub">每个项目独立。可增删、改名和选择颜色；改名会同步更新已安排到集数里的姓名。</p>
+        <div class="roster-list" id="producerRosterList"></div>
+        <div class="side-empty" id="rosterEmpty" hidden>还没有制作人，点下面添加。</div>
+        <button class="link-btn roster-add" id="rosterAdd" type="button">＋ 添加制作人</button>
+        <p class="roster-note" id="rosterNote"></p>
+        <div class="roster-confirm" id="rosterConfirm" hidden>
+          <p id="rosterConfirmText"></p>
+          <div class="roster-confirm-actions">
+            <button class="btn ghost small" id="rosterConfirmBack" type="button">返回修改</button>
+            <button class="btn danger small" id="rosterConfirmProceed" type="button">仍然保存</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="cancelProducerModal">取消</button>
+          <button type="button" class="btn primary" id="saveProducerModal">保存名单</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="projectModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+        <form id="projectForm">
+          <h2 id="projectModalTitle">新建项目</h2>
+          <p class="modal-sub">每个项目有自己的日期、集数和进度。</p>
+          <label class="form-field">
+            <span>项目名称</span>
+            <input id="newProjectTitle" type="text" maxlength="40" placeholder="例如：山海之间" autocomplete="off" />
+          </label>
+          <div class="form-row">
+            <label class="form-field">
+              <span>开工日期</span>
+              <input id="newProjectStartDate" type="date" />
+            </label>
+            <label class="form-field">
+              <span>交付日期</span>
+              <input id="newProjectDate" type="date" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="form-field">
+              <span>总集数</span>
+              <input id="newProjectTotal" type="number" min="1" max="200" step="1" value="24" />
+            </label>
+            <label class="form-field">
+              <span>每行</span>
+              <select id="newProjectColumns">
+                <option value="3">3 集</option>
+                <option value="4">4 集</option>
+                <option value="5">5 集</option>
+                <option value="6">6 集</option>
+                <option value="7">7 集</option>
+                <option value="8">8 集</option>
+                <option value="9">9 集</option>
+                <option value="10">10 集</option>
+              </select>
+            </label>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn ghost" id="cancelProject">取消</button>
+            <button type="submit" class="btn primary">创建项目</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="deleteModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+        <h2 id="deleteTitle">删除这个项目？</h2>
+        <p id="deleteDesc">项目里的集数、状态、制作人和日期都会删除，且无法撤销。</p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="cancelDelete">取消</button>
+          <button type="button" class="btn danger" id="confirmDelete">删除项目</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
