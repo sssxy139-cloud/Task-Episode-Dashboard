@@ -1,0 +1,16 @@
+{
+  "name": "episode-board",
+  "productName": "剧集进度板",
+  "version": "1.0.0",
+  "description": "日历式剧集制作进度板：点击标记完成，记录每集制作人",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "bash scripts/run.sh",
+    "pack": "bash scripts/package.sh"
+  },
+  "devDependencies": {
+    "@electron/packager": "19.1.1",
+    "electron": "45.2.2"
+  }
+}
